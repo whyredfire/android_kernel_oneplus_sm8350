@@ -5448,6 +5448,8 @@ int dsi_panel_set_lp1(struct dsi_panel *panel)
 	oplus_update_aod_light_mode_unlock(panel);
 	panel->need_power_on_backlight = true;
 	set_oplus_display_power_status(OPLUS_DISPLAY_POWER_DOZE);
+	/* re-arm NOLP: otherwise only the first AOD exit after power-on sends it */
+	nolp_state = 0;
 #endif
 exit:
 	mutex_unlock(&panel->panel_lock);
