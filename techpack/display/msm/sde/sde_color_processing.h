@@ -112,6 +112,14 @@ int sde_cp_crtc_check_properties(struct drm_crtc *crtc,
 void sde_cp_crtc_apply_properties(struct drm_crtc *crtc);
 
 /**
+ * sde_cp_crtc_get_pcc_scale: Get the per channel scale set through PCC.
+ * @crtc: Pointer to crtc.
+ * @scale: R, G, B scale, 1.0 is 1 << 15.
+ * @returns: false if PCC is unset or does more than scale the channels
+ */
+bool sde_cp_crtc_get_pcc_scale(struct drm_crtc *crtc, u32 scale[3]);
+
+/**
  * sde_cp_crtc_get_property: Get value of color processing property
  *                                      for a crtc.
  *                                      Should be during atomic get property.

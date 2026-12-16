@@ -359,6 +359,14 @@ struct sde_hw_sspp_ops {
 	 */
 	void (*setup_csc)(struct sde_hw_pipe *ctx, struct sde_csc_cfg *data);
 
+	/**
+	 * setup_rgb_csc - run the VIG CSC on an RGB source
+	 * @ctx: Pointer to pipe context
+	 * @data: Pointer to config structure, NULL to disable
+	 */
+	void (*setup_rgb_csc)(struct sde_hw_pipe *ctx,
+			struct sde_csc_cfg *data);
+
 #if defined(OPLUS_FEATURE_PXLW_IRIS5)
 	/**
 	 * setup_csc_v2 - setup color space conversion version 2

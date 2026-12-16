@@ -814,6 +814,13 @@ static void sde_hw_sspp_setup_csc(struct sde_hw_pipe *ctx,
 	sde_hw_csc_setup(&ctx->hw, idx, data, csc10);
 }
 
+static void sde_hw_sspp_setup_rgb_csc(struct sde_hw_pipe *ctx,
+		struct sde_csc_cfg *data)
+{
+	sde_hw_sspp_setup_csc(ctx, data);
+	_sspp_setup_csc10_opmode(ctx, VIG_CSC_10_EN, !!data);
+}
+
 static void sde_hw_sspp_setup_sharpening(struct sde_hw_pipe *ctx,
 		struct sde_hw_sharp_cfg *cfg)
 {
@@ -1253,6 +1260,9 @@ static void _setup_layer_ops(struct sde_hw_pipe *c,
 		c->ops.setup_csc_v2 = sde_hw_sspp_setup_csc_v2;
 	}
 #endif
+
+	if (test_bit(SDE_SSPP_CSC_10BIT, &features))
+		c->ops.setup_rgb_csc = sde_hw_sspp_setup_rgb_csc;
 
 	if (test_bit(SDE_SSPP_DGM_CSC, &features))
 		c->ops.setup_dgm_csc = sde_hw_sspp_setup_dgm_csc;

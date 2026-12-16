@@ -3581,6 +3581,40 @@ end:
 	SDE_ATRACE_END("crtc_atomic_begin");
 }
 
+/*
+ * PCC is bypassed while a finger is pressed, so that the sensor gets the full
+ * light of the pressed layer. Keep night light on all the other layers by
+ * scaling their colors in the planes instead.
+ */
+static void _sde_crtc_scale_unpressed_planes(struct drm_crtc *crtc,
+		struct drm_crtc_state *old_crtc_state)
+{
+	struct sde_crtc_state *cstate = to_sde_crtc_state(crtc->state);
+	struct drm_plane *plane;
+	enum sde_sspp pressed_pipe = SSPP_NONE;
+	u32 scale[3];
+	bool enable;
+
+	if (!cstate->fingerprint_pressed &&
+			!to_sde_crtc_state(old_crtc_state)->fingerprint_pressed)
+		return;
+
+	enable = cstate->fingerprint_pressed && !cstate->aod_skip_pcc &&
+		get_oplus_display_power_status() == OPLUS_DISPLAY_POWER_ON &&
+		sde_cp_crtc_get_pcc_scale(crtc, scale);
+
+	drm_atomic_crtc_for_each_plane(plane, crtc) {
+		if (sde_plane_check_fingerprint_layer(plane->state) == 2)
+			pressed_pipe = sde_plane_pipe(plane);
+	}
+
+	/* both rects of a VIG pipe share one CSC, so skip by pipe */
+	drm_atomic_crtc_for_each_plane(plane, crtc)
+		sde_plane_set_scale(plane,
+			enable && sde_plane_pipe(plane) != pressed_pipe ?
+					scale : NULL);
+}
+
 static void sde_crtc_atomic_flush(struct drm_crtc *crtc,
 		struct drm_crtc_state *old_crtc_state)
 {
@@ -3684,6 +3718,8 @@ static void sde_crtc_atomic_flush(struct drm_crtc *crtc,
 			sde_plane_set_error(plane, true);
 		sde_plane_flush(plane);
 	}
+
+	_sde_crtc_scale_unpressed_planes(crtc, old_crtc_state);
 
 	/* Kickoff will be scheduled by outer layer */
 	SDE_ATRACE_END("sde_crtc_atomic_flush");

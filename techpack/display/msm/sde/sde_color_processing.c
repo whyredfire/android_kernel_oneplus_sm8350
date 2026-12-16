@@ -4410,6 +4410,39 @@ void sde_cp_crtc_pcc_change(struct drm_crtc *crtc_drm)
 }
 #endif
 
+bool sde_cp_crtc_get_pcc_scale(struct drm_crtc *crtc_drm, u32 scale[3])
+{
+	struct sde_crtc *crtc = to_sde_crtc(crtc_drm);
+	struct sde_cp_node *prop_node;
+	struct sde_hw_cp_cfg hw_cfg;
+	struct drm_msm_pcc pcc;
+	bool enabled, ret = false;
+
+	mutex_lock(&crtc->crtc_cp_lock);
+	list_for_each_entry(prop_node, &crtc->feature_list, feature_list) {
+		if (prop_node->feature != SDE_CP_CRTC_DSPP_PCC)
+			continue;
+
+		sde_cp_get_hw_payload(prop_node, &hw_cfg, &enabled);
+		if (!enabled || !hw_cfg.payload || hw_cfg.len != sizeof(pcc))
+			break;
+
+		memcpy(&pcc, hw_cfg.payload, sizeof(pcc));
+		scale[0] = pcc.r.r;
+		scale[1] = pcc.g.g;
+		scale[2] = pcc.b.b;
+
+		/* anything left is an offset or mixes channels */
+		pcc.flags = 0;
+		pcc.r.r = pcc.g.g = pcc.b.b = 0;
+		ret = !memchr_inv(&pcc, 0, offsetofend(struct drm_msm_pcc, b_bb));
+		break;
+	}
+	mutex_unlock(&crtc->crtc_cp_lock);
+
+	return ret;
+}
+
 void sde_cp_crtc_vm_primary_handoff(struct drm_crtc *crtc)
 {
 	struct sde_crtc *sde_crtc = NULL;
