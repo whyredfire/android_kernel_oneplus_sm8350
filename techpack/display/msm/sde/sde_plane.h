@@ -205,6 +205,14 @@ void sde_plane_restore(struct drm_plane *plane);
 void sde_plane_flush(struct drm_plane *plane);
 
 /**
+ * sde_plane_set_scale - scale the colors of one plane through its CSC
+ *	Must be called after sde_plane_flush, which rewrites the YUV CSC.
+ * @plane: Pointer to drm plane structure
+ * @scale: R, G, B scale, 1.0 is 1 << 15. NULL to restore the regular CSC
+ */
+void sde_plane_set_scale(struct drm_plane *plane, const u32 *scale);
+
+/**
  * sde_plane_halt_requests - control halting of vbif transactions for this plane
  *	This function isn't thread safe. Plane halt enable/disable requests
  *	should always be made from the same commit cycle.

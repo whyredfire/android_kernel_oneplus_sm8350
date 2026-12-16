@@ -2754,6 +2754,60 @@ void sde_plane_flush(struct drm_plane *plane)
 		pstate->pending = false;
 }
 
+void sde_plane_set_scale(struct drm_plane *plane, const u32 *scale)
+{
+	/* the VIG CSC takes S15.16, the DGM CSC takes raw S4.9 */
+	static const struct sde_csc_cfg vig_identity = {
+		.csc_mv = { 0x10000, 0, 0, 0, 0x10000, 0, 0, 0, 0x10000 },
+		.csc_pre_lv = { 0, 0x3ff, 0, 0x3ff, 0, 0x3ff },
+		.csc_post_lv = { 0, 0x3ff, 0, 0x3ff, 0, 0x3ff },
+	};
+	static const struct sde_csc_cfg dgm_identity = {
+		.csc_mv = { 0x200, 0, 0, 0, 0x200, 0, 0, 0, 0x200 },
+	};
+	struct sde_plane *psde = to_sde_plane(plane);
+	struct sde_plane_state *pstate;
+	struct sde_hw_pipe *hw = psde->pipe_hw;
+	const struct sde_csc_cfg *base;
+	struct sde_csc_cfg cfg;
+	int i;
+
+	if (!plane->state || !plane->state->fb || !hw)
+		return;
+
+	pstate = to_sde_plane_state(plane->state);
+
+	if (hw->ops.setup_dgm_csc)
+		base = psde->csc_usr_ptr;
+	else if (hw->ops.setup_rgb_csc)
+		base = psde->csc_ptr;
+	else
+		return;
+
+	if (scale) {
+		if (base)
+			cfg = *base;
+		else
+			cfg = hw->ops.setup_dgm_csc ?
+					dgm_identity : vig_identity;
+
+		/* each matrix row makes one output channel */
+		for (i = 0; i < SDE_CSC_MATRIX_COEFF_SIZE; i++)
+			cfg.csc_mv[i] = ((s64)(s32)cfg.csc_mv[i] *
+					scale[i / 3]) >> 15;
+	} else if (base) {
+		cfg = *base;
+	}
+
+	if (hw->ops.setup_dgm_csc)
+		hw->ops.setup_dgm_csc(hw, pstate->multirect_index,
+				(scale || base) ? &cfg : NULL);
+	else if (base)
+		hw->ops.setup_csc(hw, &cfg);
+	else
+		hw->ops.setup_rgb_csc(hw, scale ? &cfg : NULL);
+}
+
 /**
  * sde_plane_set_error: enable/disable error condition
  * @plane: pointer to drm_plane structure
