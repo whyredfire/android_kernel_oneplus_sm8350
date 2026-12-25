@@ -116,7 +116,8 @@ int i2c_write(struct nfc_dev *dev, const char *buf, size_t count,
 		if (ret <= 0) {
 			pr_warn("%s: write failed, Maybe in Standby Mode - Retry(%d)\n",
 				__func__, retry_cnt);
-			usleep_range(1000, 1100);
+			/* the NFCC NACKs until it has woken up from standby */
+			usleep_range(10000, 10100);
 		} else if (ret == count)
 			break;
 	}
